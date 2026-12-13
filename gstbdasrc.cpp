@@ -1,5 +1,5 @@
 /* GStreamer
- * Copyright (C) 2015 Raimo Järvi <raimo.jarvi@gmail.com>
+ * Copyright (C) 2015-2026 Raimo Järvi
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -259,10 +259,10 @@ gst_bdasrc_class_init (GstBdaSrcClass * klass)
   gst_element_class_add_pad_template (gstelement_class,
       gst_static_pad_template_get (&ts_src_factory));
 
-  gst_element_class_set_details_simple (gstelement_class, "BDA Source",
+  gst_element_class_set_static_metadata (gstelement_class, "BDA Source",
       "Source/Video",
       "Microsoft Broadcast Driver Architecture Source",
-      "Raimo Järvi <raimo.jarvi@gmail.com>");
+      "Raimo Järvi");
 
   gstelement_class->change_state = GST_DEBUG_FUNCPTR (gst_bdasrc_change_state);
   gstbasesrc_class->unlock = GST_DEBUG_FUNCPTR (gst_bdasrc_unlock);
@@ -921,8 +921,3 @@ gst_bdasrc_tune (GstBdaSrc * self)
 
   return TRUE;
 }
-
-GST_PLUGIN_DEFINE (GST_VERSION_MAJOR, GST_VERSION_MINOR,
-    bdasrc, "BDA Source",
-    gst_bdasrc_plugin_init, VERSION, GST_LICENSE, GST_PACKAGE_NAME,
-    GST_PACKAGE_ORIGIN)

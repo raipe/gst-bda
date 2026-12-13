@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 2.8.12)
+cmake_minimum_required(VERSION 3.10)
 
 if(CMAKE_HOST_SYSTEM_NAME MATCHES "CYGWIN|Linux")
   set(CMAKE_C_COMPILER x86_64-w64-mingw32-gcc)
@@ -57,9 +57,11 @@ add_definitions(
   "-DGST_PACKAGE_NAME=\"GStreamer BDA Plugin\""
   "-DGST_PACKAGE_ORIGIN=\"https://github.com/raipe/gst-bda\""
   "-DPACKAGE=\"gstreamer\""
+  "-DGST_DISABLE_DEPRECATED"
 )
 
 set(BDA_SRC
+  gstbda.cpp
   gstbdagrabber.h
   gstbdagrabber.cpp
   gstbdasrc.h
@@ -71,6 +73,13 @@ set(BDA_SRC
 
 add_library(${PROJECT_NAME} SHARED
   ${BDA_SRC}
+)
+
+# GStreamer derives the plugin descriptor symbol from the file name:
+# gstbda.dll -> gst_plugin_bda_get_desc (must match GST_PLUGIN_DEFINE in gstbda.cpp)
+set_target_properties(${PROJECT_NAME} PROPERTIES
+  OUTPUT_NAME gstbda
+  PREFIX ""
 )
 
 target_include_directories(${PROJECT_NAME}
