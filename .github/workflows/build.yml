@@ -1,0 +1,103 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GST_VERSION: 1.28.9
+
+jobs:
+  msvc:
+    name: MSVC x64
+    runs-on: windows-latest
+    env:
+      GST_ROOT: C:\gstreamer\1.0\msvc_x86_64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache GStreamer installer
+        id: gst-cache
+        uses: actions/cache@v4
+        with:
+          path: gst-installer
+          key: gstreamer-msvc-x86_64-${{ env.GST_VERSION }}
+
+      - name: Download GStreamer installer
+        if: steps.gst-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $name = "gstreamer-1.0-msvc-x86_64-$env:GST_VERSION.exe"
+          $url = "https://gstreamer.freedesktop.org/data/pkg/windows/$env:GST_VERSION/msvc/$name"
+          New-Item -ItemType Directory -Force gst-installer | Out-Null
+          Invoke-WebRequest "$url" -OutFile "gst-installer/$name"
+          Invoke-WebRequest "$url.sha256sum" -OutFile "gst-installer/$name.sha256sum"
+
+      - name: Install GStreamer (core runtime and development files)
+        shell: pwsh
+        run: |
+          $name = "gstreamer-1.0-msvc-x86_64-$env:GST_VERSION.exe"
+          $expected = (Get-Content "gst-installer/$name.sha256sum").Split(' ')[0].Trim()
+          $actual = (Get-FileHash "gst-installer/$name" -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "SHA-256 mismatch: $actual != $expected" }
+          $components = @(
+            'base_system_1_0', 'base_system_1_0\runtime', 'base_system_1_0\devel',
+            'gstreamer_1_0_core', 'gstreamer_1_0_core\runtime', 'gstreamer_1_0_core\devel'
+          ) -join ','
+          $proc = Start-Process "gst-installer/$name" -Wait -PassThru -ArgumentList @(
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-',
+            "/DIR=$env:GST_ROOT", "/COMPONENTS=$components"
+          )
+          if ($proc.ExitCode -ne 0) { throw "Installer failed with exit code $($proc.ExitCode)" }
+          if (-not (Test-Path "$env:GST_ROOT\include\gstreamer-1.0\gst\gst.h")) {
+            throw "GStreamer development files not found in $env:GST_ROOT"
+          }
+          "GSTREAMER_1_0_ROOT_MSVC_X86_64=$env:GST_ROOT" >> $env:GITHUB_ENV
+          "$env:GST_ROOT\bin" >> $env:GITHUB_PATH
+
+      - name: Configure
+        run: cmake -S . -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Check that GStreamer loads the plugin
+        shell: pwsh
+        run: |
+          $env:GST_REGISTRY = "$env:RUNNER_TEMP\gst-registry.bin"
+          gst-inspect-1.0 build\Release\gstbda.dll
+          if ($LASTEXITCODE -ne 0) { throw "gst-inspect-1.0 failed" }
+          gst-inspect-1.0 --gst-plugin-path=build\Release bdasrc
+          if ($LASTEXITCODE -ne 0) { throw "bdasrc element not found" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gstbda-msvc-x86_64
+          path: build/Release/gstbda.dll
+          if-no-files-found: error
+
+  mingw:
+    name: MinGW-w64 x64 (cross-compiled on Fedora)
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - name: Install toolchain and GStreamer
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            cmake make mingw64-gcc-c++ mingw64-pkg-config \
+            mingw64-gstreamer1
+
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gstbda-mingw-x86_64
+          path: build/gstbda.dll
+          if-no-files-found: error
