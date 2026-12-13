@@ -706,12 +706,21 @@ gst_bdasrc_release_graph (GstBdaSrc * self)
   }
 }
 
+/* Unref and remove all queued samples. Call with self->lock held. */
+static void
+gst_bda_clear_samples (GstBdaSrc * self)
+{
+  GstBuffer *buffer;
+
+  while ((buffer = (GstBuffer *) g_queue_pop_head (&self->ts_samples)))
+    gst_buffer_unref (buffer);
+}
+
 static void
 gst_bda_release_samples (GstBdaSrc * self)
 {
   g_mutex_lock (&self->lock);
-  g_queue_foreach (&self->ts_samples, (GFunc) gst_buffer_unref, NULL);
-  g_queue_clear (&self->ts_samples);
+  gst_bda_clear_samples (self);
   g_mutex_unlock (&self->lock);
 }
 
@@ -863,8 +872,7 @@ gst_bdasrc_unlock_stop (GstBaseSrc * bsrc)
 
   g_mutex_lock (&self->lock);
   self->flushing = FALSE;
-  g_queue_foreach (&self->ts_samples, (GFunc) gst_buffer_unref, NULL);
-  g_queue_clear (&self->ts_samples);
+  gst_bda_clear_samples (self);
   g_mutex_unlock (&self->lock);
 
   return TRUE;
