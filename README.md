@@ -1,5 +1,6 @@
 ## GStreamer BDA capture plugin
-This is a Windows [BDA](http://en.wikipedia.org/wiki/Broadcast_Driver_Architecture)
+This is a Windows
+[BDA](https://learn.microsoft.com/en-us/windows-hardware/drivers/stream/broadcast-driver-architecture-minidrivers)
 capture plugin for GStreamer. It can be used capture MPEG-2 transport stream
 from BDA devices.
 
