@@ -1,5 +1,5 @@
 /* GStreamer
- * Copyright (C) 2015 Raimo Järvi <raimo.jarvi@gmail.com>
+ * Copyright (C) 2015-2026 Raimo JÃ¤rvi
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
