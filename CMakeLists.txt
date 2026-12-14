@@ -47,6 +47,8 @@ else()
     ${GSTREAMER_BASE_INCLUDE_DIRS}
   )
   add_definitions(-Wall -Wextra)
+  # Strip symbols and the Windows SDK libraries' debug info from release builds
+  set(CMAKE_SHARED_LINKER_FLAGS_RELEASE "${CMAKE_SHARED_LINKER_FLAGS_RELEASE} -s")
 endif()
 
 add_definitions(

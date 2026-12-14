@@ -31,6 +31,14 @@ plugin_init (GstPlugin * plugin)
     return TRUE;
 }
 
+/* MinGW builds of GStreamer leave GST_PLUGIN_EXPORT empty and rely on the
+ * linker exporting every symbol, which also exports thousands of GUIDs from
+ * the Windows SDK libraries. Export only the plugin descriptor. */
+#if defined(_WIN32) && !defined(_MSC_VER)
+#undef GST_PLUGIN_EXPORT
+#define GST_PLUGIN_EXPORT __declspec(dllexport)
+#endif
+
 GST_PLUGIN_DEFINE (GST_VERSION_MAJOR, GST_VERSION_MINOR,
     bda, "BDA elements",
     plugin_init, VERSION, GST_LICENSE, GST_PACKAGE_NAME,
