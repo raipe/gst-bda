@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
 
 if(CMAKE_HOST_SYSTEM_NAME MATCHES "CYGWIN|Linux")
+  set(CMAKE_SYSTEM_NAME Windows)
   set(CMAKE_C_COMPILER x86_64-w64-mingw32-gcc)
   set(CMAKE_CXX_COMPILER x86_64-w64-mingw32-g++)
   set(PKG_CONFIG_EXECUTABLE x86_64-w64-mingw32-pkg-config)
@@ -31,6 +32,7 @@ if(MSVC)
     ${GST_ROOT}/lib/gstreamer-1.0/include
     ${GST_ROOT}/lib/glib-2.0/include
   )
+  link_directories(${GST_ROOT}/lib)
 else()
   find_package(PkgConfig REQUIRED)
   pkg_search_module(GSTREAMER REQUIRED gstreamer-1.0)
@@ -46,10 +48,6 @@ else()
   )
   add_definitions(-Wall -Wextra)
 endif()
-
-link_directories(
-  ${GST_ROOT}/lib
-)
 
 add_definitions(
   "-DVERSION=\"0.0.1\""
